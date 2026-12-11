@@ -154,9 +154,26 @@ def upload_scoring(session, competition_id, problem_id, scoring_path):
 
 
 def add_language(session, competition_id, extension):
+    """Enable the language for an extension if it is disabled."""
+    language_id = LANGUAGE_IDS[extension]
+    competition = _get_competition_data(session, competition_id)
+    try:
+        languages = competition["programmingLanguages"]
+        if not isinstance(languages, list):
+            raise TypeError("Expected a list of registered languages")
+        enabled_ids = {
+            int(language["languageId"]) for language in languages if language["isEnabled"]
+        }
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(
+            f"Cannot read registered languages for competition {competition_id}"
+        ) from error
+    if language_id in enabled_ids:
+        return
+
     url = f"{COMPETITIONS_URL}/programmingLanguages/add"
     session.post(
         url,
-        json={"competitionId": competition_id, "languageId": LANGUAGE_IDS[extension]},
+        json={"competitionId": competition_id, "languageId": language_id},
     )
     # TODO Check for errors
