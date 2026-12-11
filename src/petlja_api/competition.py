@@ -138,13 +138,20 @@ def upload_scoring(session, competition_id, problem_id, scoring_path):
     url = f"{COMPETITIONS_URL}/problems/addGraderHints"
     with open(scoring_path) as scoring_file:
         scoring = scoring_file.read()
+    data = _get_competition_data(session, competition_id)
+    for problem in data["problems"]:
+        if str(problem["problemId"]) == str(problem_id):
+            test_case_count = problem["testCaseCount"]
+            break
+    else:
+        raise ValueError(f"Problem with id {problem_id} is not added to competition")
     resp = session.post(
         url,
         json={
             "competitionId": competition_id,
             "problemId": problem_id,
             "hintsYML": scoring,
-            "testCaseCount": 100,  # FIXME Count number of testcases from scoring file
+            "testCaseCount": test_case_count,
         },
     )
 

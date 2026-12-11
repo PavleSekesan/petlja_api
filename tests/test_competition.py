@@ -1,3 +1,6 @@
+from unittest.mock import patch
+from zipfile import ZipFile
+
 import pytest
 
 import petlja_api as petlja
@@ -25,6 +28,27 @@ def test_upload_scoring(sess, comp_with_problems, scoring):
     cid, _ = comp_with_problems
     pid = petlja.get_added_problem_ids(sess, cid)[0]
     petlja.upload_scoring(sess, cid, pid, scoring)
+
+
+def test_upload_scoring_uses_uploaded_testcase_count(
+    sess, empty_comp, problem_factory, testcases, scoring, src_ok
+):
+    cid, _ = empty_comp
+    pid, _ = problem_factory()
+    petlja.upload_testcases(sess, pid, testcases)
+    petlja.add_problem(sess, cid, pid, sort_order=0)
+
+    # The archive has 11 cases; the scoring file mentions only the 10 public cases.
+    with ZipFile(testcases) as archive:
+        testcase_count = sum(name.endswith(".in") for name in archive.namelist())
+
+    with patch.object(sess, "post", wraps=sess.post) as post:
+        petlja.upload_scoring(sess, cid, pid, scoring)
+    result = petlja.submit_solution_detailed(sess, cid, pid, src_ok)
+
+    assert len(result.testcase_results) == testcase_count
+    post.assert_called_once()
+    assert post.call_args.kwargs["json"]["testCaseCount"] == testcase_count
 
 
 def test_get_competition_id(sess, empty_comp):
