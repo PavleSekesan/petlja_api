@@ -1,7 +1,30 @@
+import math
+from unittest.mock import Mock, patch
+
 import pytest
 
-import math
 import petlja_api as petlja
+from petlja_api.urls import ARENA_URL
+
+
+def test_submit_detailed_waits_for_nonzero_score_id(src_ok):
+    session = Mock()
+    provisional = {"score": "0", "isInProgress": False, "scoreId": 0}
+    finished = {"score": "100", "isInProgress": False, "scoreId": 456}
+    session.post.side_effect = [
+        Mock(**{"json.return_value": {"succeeded": True, "value": 123}}),
+        Mock(**{"json.return_value": {"value": {"item1": [provisional]}}}),
+        Mock(**{"json.return_value": {"value": {"item1": [finished]}}}),
+    ]
+    details = session.get.return_value
+    details.json.return_value = {"value": {"hasCompiled": True, "testCaseScores": []}}
+
+    with patch("petlja_api.submit.time.sleep"):
+        result = petlja.submit_solution_detailed(session, 1, 2, src_ok)
+
+    assert result.score == 100
+    session.get.assert_called_once_with(f"{ARENA_URL}/api/competition/competitor-score/456")
+    details.raise_for_status.assert_called_once_with()
 
 
 def test_submit_ok(sess, comp_with_problems, src_ok):

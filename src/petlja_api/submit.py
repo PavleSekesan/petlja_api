@@ -137,7 +137,8 @@ def _get_submission_results(session, competition_id, submission_id):
         )
         results = submission_data.json()["value"]["item1"][0]
         score = results["score"]
-        if not results["isInProgress"] and score != "-":
+        # Petlja can mark the submission finished before its score ID is assigned.
+        if not results["isInProgress"] and score != "-" and results.get("scoreId"):
             return results
         time.sleep(1)
 
@@ -164,9 +165,11 @@ def submit_solution_detailed(session, competition_id, problem_id, source_path):
     submission_id = _submit(session, competition_id, problem_id, source_path)
     results = _get_submission_results(session, competition_id, submission_id)
     score_id = results["scoreId"]
-    detailed_results = session.get(
+    response = session.get(
         f"{ARENA_URL}/api/competition/competitor-score/{score_id}"
-    ).json()["value"]
+    )
+    response.raise_for_status()
+    detailed_results = response.json()["value"]
     testcase_scores = detailed_results["testCaseScores"]
     return SubmissionResult(
         _parse_score(results["score"]),
