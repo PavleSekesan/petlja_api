@@ -1,5 +1,6 @@
 import os
 import uuid
+from contextlib import ExitStack
 
 import pytest
 from dotenv import load_dotenv
@@ -11,23 +12,21 @@ load_dotenv()
 
 @pytest.fixture
 def sess():
-    return petlja.login(os.environ["PETLJA_USER"], os.environ["PETLJA_PASS"])
+    with petlja.login(os.environ["PETLJA_USER"], os.environ["PETLJA_PASS"]) as session:
+        yield session
 
 
 @pytest.fixture
 def problem_factory(sess):
-    created = []
+    with ExitStack() as cleanup:
+        def _create():
+            uid = uuid.uuid4().hex
+            alias = f"testprob{uid}"
+            pid = petlja.create_problem(sess, "Test zadatak", alias)
+            cleanup.callback(petlja.delete_problem, sess, pid)
+            return pid, alias
 
-    def _create():
-        uid = uuid.uuid4().hex
-        alias = f"testprob{uid}"
-        pid = petlja.create_problem(sess, "Test zadatak", alias)
-        created.append(pid)
-        return pid, alias
-
-    yield _create
-    for pid in created:
-        petlja.delete_problem(sess, pid)
+        yield _create
 
 
 @pytest.fixture
@@ -35,9 +34,11 @@ def empty_comp(sess):
     uid = uuid.uuid4().hex
     alias = f"testcomp{uid}"
     cid = petlja.create_competition(sess, "Test takmicenje", alias)
-    petlja.add_language(sess, cid, ".cpp")
-    yield cid, alias
-    petlja.delete_competition(sess, cid)
+    try:
+        petlja.add_language(sess, cid, ".cpp")
+        yield cid, alias
+    finally:
+        petlja.delete_competition(sess, cid)
 
 
 @pytest.fixture

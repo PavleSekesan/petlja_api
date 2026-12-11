@@ -25,14 +25,17 @@ def get_competition_id(session, alias):
 
 def _get_competition_data(session, competition_id):
     page = session.get(f"{CPANEL_URL}/CompetitionTasks/{competition_id}")
+    page.raise_for_status()
     soup = BeautifulSoup(page.text, "html.parser")
     # Get object viewModel from inline script in html
     # which contains data about added problems
     # FIXME regex hack, should be replaced with a proper parser
     regex = re.compile(r"var viewModel=({.*?});\n")
-    match = regex.search(soup.prettify()).group(1)
+    match = regex.search(soup.prettify())
+    if match is None:
+        raise ValueError(f"Competition data missing for competition {competition_id}")
     # Can be parsed as json since it is a javascript object
-    data = json.loads(match)
+    data = json.loads(match.group(1))
     return data
 
 
