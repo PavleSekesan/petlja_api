@@ -1,4 +1,5 @@
 from .auth import login
+from .language import Language
 from .competition import (
     add_language,
     add_problem,
@@ -26,6 +27,7 @@ from .submit import (
 )
 
 __all__ = [
+    "Language",
     "login",
     "add_language",
     "add_problem",

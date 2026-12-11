@@ -1,21 +1,11 @@
 from .urls import ARENA_URL
+from .language import Language, _LANGUAGE_IDS
 import time
 import re
 import math
 from typing import List, Union
 
 from dataclasses import dataclass
-
-# Weird Petlja API language IDs
-LANGUAGE_IDS = {
-    ".c": 10,
-    ".cs": 1,
-    ".cpp": 11,
-    ".java": 3,
-    ".m": 7,
-    ".pas": 4,
-    ".py": 9,
-}
 
 TIMEOUT = 30
 
@@ -112,13 +102,17 @@ def _submit(session, competition_id, problem_id, source_path):
         source = source_file.read()
 
     extension = source_path.suffix
+    try:
+        language = Language(extension)
+    except ValueError:
+        raise KeyError(extension) from None
     res = session.post(
         f"{ARENA_URL}/api/competition/submit-competition-problem",
         json={
             "competitionId": competition_id,
             "problemId": problem_id,
             "source": source,
-            "languageId": LANGUAGE_IDS[extension],
+            "languageId": _LANGUAGE_IDS[language],
         },
     ).json()
     success = res["succeeded"]

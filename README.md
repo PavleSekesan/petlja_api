@@ -22,6 +22,7 @@ petlja.upload_statement(session, prob_id, "my-prob/statement.md")
 
 # Create competition
 comp_id = petlja.create_competition(session, name="My Competition", alias="my-comp")
+petlja.add_language(session, comp_id, petlja.Language.CPP)
 petlja.add_problem(session, comp_id, prob_id)
 
 # Upload solution

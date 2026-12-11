@@ -111,7 +111,7 @@ def test_submit_detailed_status(sess, comp_with_problems, src_ok_wa):
 
 def test_submit_detailed_time(sess, comp_with_problems, src_100ms_runtime):
     cid, _ = comp_with_problems
-    petlja.add_language(sess, cid, ".py")
+    petlja.add_language(sess, cid, petlja.Language.PYTHON)
     pid = petlja.get_added_problem_ids(sess, cid)[0]
     res = petlja.submit_solution_detailed(sess, cid, pid, src_100ms_runtime)
 

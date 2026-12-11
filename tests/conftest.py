@@ -35,7 +35,7 @@ def empty_comp(sess):
     alias = f"testcomp{uid}"
     cid = petlja.create_competition(sess, "Test takmicenje", alias)
     try:
-        petlja.add_language(sess, cid, ".cpp")
+        petlja.add_language(sess, cid, petlja.Language.CPP)
         yield cid, alias
     finally:
         petlja.delete_competition(sess, cid)

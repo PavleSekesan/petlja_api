@@ -5,7 +5,7 @@ import subprocess
 
 
 def is_for_testing(source_path):
-    is_code = source_path.suffix in petlja.submit.LANGUAGE_IDS
+    is_code = any(language.value == source_path.suffix for language in petlja.Language)
     is_tgen = source_path.stem.endswith("tgen")
     return is_code and not is_tgen
 
@@ -86,7 +86,7 @@ for problem_path in comp_path.iterdir():
                 continue
 
             solution_name = solution_path.name
-            language = solution_path.suffix
+            language = petlja.Language(solution_path.suffix)
             petlja.add_language(session, comp_id, language)
             score = petlja.submit_solution(
                 session,

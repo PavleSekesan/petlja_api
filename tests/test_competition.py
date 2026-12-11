@@ -4,24 +4,21 @@ from zipfile import ZipFile
 import pytest
 
 import petlja_api as petlja
-from petlja_api.submit import LANGUAGE_IDS
 
 
 def test_add_language_is_idempotent(sess, empty_comp):
     competition_id, _ = empty_comp
-    extension = ".py"
-    language_id = LANGUAGE_IDS[extension]
     for _ in range(2):
-        petlja.add_language(sess, competition_id, extension)
+        petlja.add_language(sess, competition_id, petlja.Language.PYTHON)
 
-    data = petlja.competition._get_competition_data(sess, competition_id)
-    python_entries = [
-        language
-        for language in data["programmingLanguages"]
-        if int(language["languageId"]) == language_id
-    ]
-    assert len(python_entries) == 1
-    assert python_entries[0]["isEnabled"] is True
+        data = petlja.competition._get_competition_data(sess, competition_id)
+        python_entries = [
+            language
+            for language in data["programmingLanguages"]
+            if language["name"] == "Python3"
+        ]
+        assert len(python_entries) == 1
+        assert python_entries[0]["isEnabled"] is True
 
 
 def test_upload_scoring(sess, comp_with_problems, scoring):

@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup
 
 from .auth import get_csrf_token
 from .problem import get_problem_name
-from .submit import LANGUAGE_IDS
+from .language import Language, _LANGUAGE_IDS
 from .urls import ARENA_URL, COMPETITIONS_URL, CPANEL_URL
 
 
@@ -160,9 +160,11 @@ def upload_scoring(session, competition_id, problem_id, scoring_path):
         raise ValueError(f"Error uploading scoring, petlja response: {errors[0]}")
 
 
-def add_language(session, competition_id, extension):
-    """Enable the language for an extension if it is disabled."""
-    language_id = LANGUAGE_IDS[extension]
+def add_language(session, competition_id, language: Language):
+    """Enable a programming language for a competition."""
+    if not isinstance(language, Language):
+        raise TypeError("language must be a petlja_api.Language")
+    language_id = _LANGUAGE_IDS[language]
     competition = _get_competition_data(session, competition_id)
     try:
         languages = competition["programmingLanguages"]
